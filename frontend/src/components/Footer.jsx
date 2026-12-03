@@ -33,6 +33,7 @@ export default function Footer() {
           <ul>
             <li><Link to="/login">Login</Link></li>
             <li><Link to="/register">Create an account</Link></li>
+            <li><Link to="/worker/login">Driver & mechanic portal</Link></li>
             <li><Link to="/dashboard">Customer dashboard</Link></li>
           </ul>
         </div>

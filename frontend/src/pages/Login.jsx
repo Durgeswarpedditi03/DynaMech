@@ -50,7 +50,6 @@ export default function Login({ onLogin }) {
         <p className="auth-footer">Need an account? <Link to="/register">Create one</Link></p>
         <p className="auth-footer"><Link to="/forgot-password?role=customer">Forgot password?</Link></p>
         <p className="auth-footer">Worker? <Link to="/worker/login">Mechanic or delivery login</Link></p>
-        <p className="auth-footer"><Link to="/admin/login">Admin login</Link></p>
       </div>
     </section>
   );

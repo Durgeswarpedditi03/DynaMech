@@ -1,36 +1,50 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, MapPin, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import workshopImage from '../assets/dynamech-workshop.jpg';
 
 export default function Hero() {
   return (
     <section className="hero section-shell">
+      <img className="hero-backdrop" src={workshopImage} alt="" fetchPriority="high" />
+      <div className="hero-shade" aria-hidden="true" />
+
       <div className="hero-copy">
-        <div className="eyebrow">Smart vehicle assistance</div>
-        <h1>Your Vehicle Stops.<br />We Get You Moving.</h1>
-        <p>Get instant roadside assistance, connect with the right mechanic, diagnose vehicle problems, and find compatible spare parts — all in one intelligent platform.</p>
+        <div className="hero-kicker"><span className="hero-kicker-mark"><Sparkles size={14} /></span> Roadside help, reimagined</div>
+        <h1 className="hero-wordmark">Dyna<span>Mech</span></h1>
+        <p className="hero-tagline">Your mechanic, wherever you are.</p>
+        <p className="hero-quote">We come. We fix. You move.</p>
         <div className="hero-actions">
-          <Link to="/service-request" className="btn btn-primary">Request a Mechanic <ArrowRight size={16} /></Link>
-          <Link to="/spare-parts" className="btn btn-secondary">Explore Spare Parts</Link>
+          <Link to="/service-request" className="btn hero-primary">Get vehicle help <ArrowRight size={17} /></Link>
+          <Link to="/spare-parts" className="btn hero-secondary">Explore spare parts</Link>
         </div>
-        <div className="hero-stats">
-          <div><strong>2.4K+</strong><span>Roadside assists</span></div>
-          <div><strong>4.9/5</strong><span>Customer rating</span></div>
-          <div><strong>24/7</strong><span>Support network</span></div>
+        <div className="hero-assurance">
+          <span><ShieldCheck size={15} /> Admin-approved professionals</span>
+          <span><ArrowDownRight size={15} /> Follow your request status</span>
         </div>
       </div>
 
-      <div className="hero-visual-wrap">
-        <motion.div
-          className="hero-visual"
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: 'easeOut' }}
-        >
-          <img className="hero-photo" src="https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1200&q=85" alt="Mechanic working on a vehicle in a workshop" />
-          <div className="hero-photo-caption"><span className="status-dot" /> Mechanics available nearby <ShieldCheck size={15} /></div>
-        </motion.div>
-      </div>
+      <motion.aside
+        className="hero-status-card"
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.2, ease: 'easeOut' }}
+        aria-label="DynaMech services"
+      >
+        <div className="hero-status-heading">
+          <span className="hero-status-icon"><MapPin size={17} /></span>
+          <span><small>YOUR JOURNEY, SUPPORTED</small><strong>Help is on your route</strong></span>
+          <span className="hero-pulse" aria-label="Available" />
+        </div>
+        <div className="hero-route-line">
+          <span className="route-point route-start" />
+          <span className="route-dash" />
+          <span className="route-point route-end"><Wrench size={14} /></span>
+        </div>
+        <div className="hero-status-footer"><span>Repairs</span><span>Parts</span><span>Updates</span></div>
+      </motion.aside>
+
+      <div className="hero-index"><span>01</span><span className="hero-index-line" /><span>MOVE WITH CONFIDENCE</span></div>
     </section>
   );
 }

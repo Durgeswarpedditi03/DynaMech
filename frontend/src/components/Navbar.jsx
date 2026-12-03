@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, ShieldCheck, Wrench, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Menu, X, ShieldCheck, Wrench, ShoppingCart, UserRound } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 
@@ -15,6 +15,12 @@ export default function Navbar({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { itemCount } = useCart();
+
+  const closeMenu = (event) => {
+    setMenuOpen(false);
+    const dropdown = event.currentTarget.closest('details');
+    if (dropdown) dropdown.open = false;
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -38,26 +44,40 @@ export default function Navbar({ user, onLogout }) {
             </NavLink>
           ))}
           {user ? (
-            <>
+            <div className="nav-account-actions">
               {user.role === 'admin' ? (
-                <NavLink to="/admin/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Admin dashboard</NavLink>
+                <NavLink to="/admin/dashboard" className="nav-item" onClick={closeMenu}>Admin dashboard</NavLink>
               ) : ['mechanic', 'deliveryBoy'].includes(user.role) ? (
-                <NavLink to="/worker/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Worker dashboard</NavLink>
+                <NavLink to="/worker/dashboard" className="nav-item" onClick={closeMenu}>Worker dashboard</NavLink>
               ) : (
                 <>
-                  <NavLink to="/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
-                  <NavLink to="/cart" className="nav-item cart-link" onClick={() => setMenuOpen(false)}>
+                  <NavLink to="/dashboard" className="nav-item" onClick={closeMenu}>Dashboard</NavLink>
+                  <NavLink to="/cart" className="nav-item cart-link" onClick={closeMenu}>
                     <ShoppingCart size={17} /> Cart {itemCount > 0 && <span className="cart-count">{itemCount}</span>}
                   </NavLink>
                 </>
               )}
-              <button type="button" className="nav-item nav-logout" onClick={() => { setMenuOpen(false); onLogout(); }}>Logout</button>
-            </>
+              <button type="button" className="btn btn-ghost nav-logout" onClick={() => { setMenuOpen(false); onLogout(); }}>Logout</button>
+            </div>
           ) : (
-            <>
-              <NavLink to="/login" className="nav-item" onClick={() => setMenuOpen(false)}>Login</NavLink>
-              <NavLink to="/register" className="nav-item" onClick={() => setMenuOpen(false)}>Register</NavLink>
-            </>
+            <div className="nav-account-actions">
+              <details className="nav-auth-dropdown">
+                <summary className="btn btn-ghost"><UserRound size={15} /> Sign in <ChevronDown size={15} /></summary>
+                <div className="nav-auth-panel">
+                  <span className="nav-auth-heading">Choose your account</span>
+                  <NavLink to="/login" onClick={closeMenu}>Customer <small>Book help and manage orders</small></NavLink>
+                  <NavLink to="/worker/login" onClick={closeMenu}>Driver / mechanic <small>Open your work dashboard</small></NavLink>
+                </div>
+              </details>
+              <details className="nav-auth-dropdown">
+                <summary className="btn btn-primary">Sign up <ChevronDown size={15} /></summary>
+                <div className="nav-auth-panel">
+                  <span className="nav-auth-heading">Create an account</span>
+                  <NavLink to="/register" onClick={closeMenu}>Customer <small>Get roadside support</small></NavLink>
+                  <NavLink to="/worker/register" onClick={closeMenu}>Driver / mechanic <small>Apply to join the network</small></NavLink>
+                </div>
+              </details>
+            </div>
           )}
         </div>
 
@@ -65,7 +85,7 @@ export default function Navbar({ user, onLogout }) {
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </nav>
-      <div className="nav-secure"><ShieldCheck size={14} /> Trusted mechanics & verified support</div>
+      <div className="nav-secure"><ShieldCheck size={14} /> A smoother way to get back on the road</div>
     </header>
   );
 }
