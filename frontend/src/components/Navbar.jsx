@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, ShieldCheck, Wrench } from 'lucide-react';
+import { Menu, X, ShieldCheck, Wrench, ShoppingCart } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useCart } from '../context/CartContext.jsx';
 
 const navItems = [
   { label: 'Home', to: '/' },
@@ -13,6 +14,7 @@ const navItems = [
 export default function Navbar({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { itemCount } = useCart();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -37,7 +39,16 @@ export default function Navbar({ user, onLogout }) {
           ))}
           {user ? (
             <>
-              <NavLink to="/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
+              {user.role === 'admin' ? (
+                <NavLink to="/admin/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Admin dashboard</NavLink>
+              ) : (
+                <>
+                  <NavLink to="/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
+                  <NavLink to="/cart" className="nav-item cart-link" onClick={() => setMenuOpen(false)}>
+                    <ShoppingCart size={17} /> Cart {itemCount > 0 && <span className="cart-count">{itemCount}</span>}
+                  </NavLink>
+                </>
+              )}
               <button type="button" className="nav-item nav-logout" onClick={() => { setMenuOpen(false); onLogout(); }}>Logout</button>
             </>
           ) : (

@@ -72,9 +72,18 @@ function requireCustomer(req, res, next) {
     return next();
 }
 
+function requireAdmin(req, res, next) {
+    if (req.authUser.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+    }
+
+    return next();
+}
+
 module.exports = {
     assertJwtSecret,
     authenticateToken,
     createAuthToken,
-    requireCustomer
+    requireCustomer,
+    requireAdmin
 };

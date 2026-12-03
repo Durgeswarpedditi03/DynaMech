@@ -33,6 +33,25 @@ You need Node.js and MongoDB running on your computer.
 
 The spare-parts inventory is added to MongoDB automatically the first time the catalog is opened. Create a customer account from the website to submit service requests and place orders.
 
+## Admin access
+
+Create the first admin account from the `backend` directory. Set these environment variables for the current PowerShell session, then run the setup script:
+
+```powershell
+$env:ADMIN_NAME = "DynaMech Admin"
+$env:ADMIN_EMAIL = "admin@example.com"
+$env:ADMIN_PASSWORD = "Use-a-unique-password-of-at-least-12-characters"
+npm run admin:create
+```
+
+Remove the temporary variables after setup:
+
+```powershell
+Remove-Item Env:ADMIN_NAME, Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD
+```
+
+Open `/admin/login` in the frontend to sign in. Admin dashboard data is loaded from MongoDB and restricted to admin-authenticated requests. Password recovery by email is not available until an email delivery service is configured.
+
 ## Checks
 
 Run these commands from their respective folders:

@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "admin:create": "node scripts/create-admin.js",
     "test": "node --test"
   },
   "keywords": [],

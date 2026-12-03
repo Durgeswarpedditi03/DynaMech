@@ -7,7 +7,8 @@ process.env.JWT_SECRET = "test-secret-that-is-long-enough-to-use";
 const {
     authenticateToken,
     createAuthToken,
-    requireCustomer
+    requireCustomer,
+    requireAdmin
 } = require("./auth");
 
 function runMiddleware(middleware, authorization) {
@@ -92,6 +93,7 @@ test("allows only customer roles through customer authorization", () => {
     requireCustomer(allowedRequest, response, () => {
         customerPassed = true;
     });
+
     requireCustomer(deniedRequest, response, () => {
         denied.nextCalled = true;
     });
@@ -99,4 +101,33 @@ test("allows only customer roles through customer authorization", () => {
     assert.equal(customerPassed, true);
     assert.equal(denied.statusCode, 403);
     assert.equal(denied.nextCalled, false);
+});
+
+test("allows only admin roles through admin authorization", () => {
+    const adminRequest = { authUser: { role: "admin" } };
+    const customerRequest = { authUser: { role: "customer" } };
+    const result = { statusCode: null, body: null, nextCalled: false };
+    const response = {
+        status(statusCode) {
+            result.statusCode = statusCode;
+            return this;
+        },
+        json(body) {
+            result.body = body;
+            return this;
+        }
+    };
+
+    requireAdmin(adminRequest, response, () => {
+        result.nextCalled = true;
+    });
+    assert.equal(result.nextCalled, true);
+
+    result.nextCalled = false;
+    requireAdmin(customerRequest, response, () => {
+        result.nextCalled = true;
+    });
+    assert.equal(result.statusCode, 403);
+    assert.equal(result.body.message, "Admin access required");
+    assert.equal(result.nextCalled, false);
 });

@@ -1,34 +1,21 @@
-import { useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AUTH_TOKEN_KEY, api } from '../services/api';
+import { AUTH_TOKEN_KEY } from '../services/api';
+import { useCart } from '../context/CartContext.jsx';
 
 export default function SparePartCard({ part }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { addItem, items } = useCart();
   const inStock = part.quantity > 0;
+  const cartItem = items.find((item) => item._id === part._id);
 
-  const handleOrder = async () => {
+  const handleAddToCart = () => {
     if (!localStorage.getItem(AUTH_TOKEN_KEY)) {
       navigate('/login', { state: { from: location.pathname } });
       return;
     }
-
-    setError('');
-    setMessage('');
-    setIsSubmitting(true);
-
-    try {
-      await api.createOrder({ partName: part.partName, quantity: 1 });
-      setMessage('Order placed successfully.');
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setIsSubmitting(false);
-    }
+    addItem(part);
   };
 
   return (
@@ -47,13 +34,11 @@ export default function SparePartCard({ part }) {
         <button
           type="button"
           className="btn btn-primary small full"
-          onClick={handleOrder}
-          disabled={!inStock || isSubmitting || Boolean(message)}
+          onClick={handleAddToCart}
+          disabled={!inStock || (cartItem && cartItem.quantity >= part.quantity)}
         >
-          {!inStock ? 'Out of stock' : isSubmitting ? 'Placing order...' : message ? 'Order placed' : 'Order now'}
+          {!inStock ? 'Out of stock' : cartItem ? `In cart (${cartItem.quantity})` : 'Add to cart'}
         </button>
-        {message && <p className="form-success" role="status">{message}</p>}
-        {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     </article>
   );

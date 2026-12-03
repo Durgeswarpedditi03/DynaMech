@@ -15,7 +15,8 @@ const {
     assertJwtSecret,
     authenticateToken,
     createAuthToken,
-    requireCustomer
+    requireCustomer,
+    requireAdmin
 } = require("./auth");
 
 const app = express();
@@ -391,6 +392,81 @@ app.post("/api/spare-parts", async (req, res) => {
 
 // Create a new order
 
+app.post("/api/orders/checkout", authenticateToken, requireCustomer, async (req, res) => {
+    try {
+        const { items } = req.body;
+
+        if (!Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({ message: "Cart is empty" });
+        }
+
+        if (items.some((item) =>
+            typeof item.partName !== "string" ||
+            !item.partName.trim() ||
+            !Number.isInteger(item.quantity) ||
+            item.quantity < 1
+        )) {
+            return res.status(400).json({
+                message: "Each cart item must have a valid part name and positive quantity"
+            });
+        }
+
+        const updatedParts = [];
+        const createdOrders = [];
+
+        try {
+            for (const item of items) {
+                const sparePart = await SparePart.findOne({ partName: item.partName.trim() });
+                if (!sparePart) {
+                    const error = new Error(`Spare part not found: ${item.partName}`);
+                    error.status = 404;
+                    throw error;
+                }
+
+                const stockUpdate = await SparePart.updateOne(
+                    { _id: sparePart._id, quantity: { $gte: item.quantity } },
+                    { $inc: { quantity: -item.quantity } }
+                );
+
+                if (stockUpdate.modifiedCount !== 1) {
+                    const error = new Error(`Not enough stock available for ${sparePart.partName}`);
+                    error.status = 400;
+                    throw error;
+                }
+
+                updatedParts.push({ partId: sparePart._id, quantity: item.quantity });
+
+                createdOrders.push(await new Order({
+                    customerEmail: req.authUser.email,
+                    partName: sparePart.partName,
+                    price: sparePart.price,
+                    quantity: item.quantity,
+                    totalPrice: sparePart.price * item.quantity
+                }).save());
+            }
+        } catch (error) {
+            for (const updatedPart of updatedParts) {
+                await SparePart.updateOne(
+                    { _id: updatedPart.partId },
+                    { $inc: { quantity: updatedPart.quantity } }
+                );
+            }
+            throw error;
+        }
+
+        res.status(201).json({
+            message: "Cart checkout completed successfully",
+            orders: createdOrders
+        });
+    } catch (error) {
+        console.log(error);
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        res.status(500).send("Failed to complete cart checkout");
+    }
+});
+
 app.post("/api/orders", authenticateToken, requireCustomer, async (req, res) => {
     try {
 
@@ -541,74 +617,6 @@ app.get("/api/spare-parts", async (req, res) => {
 // ==================== Admin ====================
 
 
-// Create Admin
-
-app.post("/api/create-admin", async (req, res) => {
-    try {
-
-        // Get admin details
-
-        const {
-            name,
-            email,
-            password
-        } = req.body;
-
-
-        // Check admin already exists
-
-        const existingAdmin = await Admin.findOne({
-            email: email
-        });
-
-
-        if (existingAdmin) {
-            return res.status(400).send(
-                "Admin already exists"
-            );
-        }
-
-
-        // Hash admin password
-
-        const hashedPassword = await bcrypt.hash(
-            password,
-            10
-        );
-
-
-        // Create admin
-
-        const newAdmin = new Admin({
-
-            name: name,
-
-            email: email,
-
-            password: hashedPassword
-        });
-
-
-        // Save admin
-
-        await newAdmin.save();
-
-
-        res.send(
-            "Admin created successfully"
-        );
-
-    } catch (error) {
-
-        console.log(error);
-
-        res.status(500).send(
-            "Failed to create admin"
-        );
-    }
-});
-
-
 // ==================== Admin Login ====================
 
 app.post("/api/admin-login", async (req, res) => {
@@ -621,11 +629,14 @@ app.post("/api/admin-login", async (req, res) => {
             password
         } = req.body;
 
+        if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
 
         // Find admin
 
         const admin = await Admin.findOne({
-            email: email
+            email: email.trim().toLowerCase()
         });
 
 
@@ -653,9 +664,15 @@ app.post("/api/admin-login", async (req, res) => {
         }
 
 
-        res.send(
-            "Admin login successful"
-        );
+        res.json({
+            message: "Admin login successful",
+            token: createAuthToken({ ...admin.toObject(), role: "admin" }),
+            user: {
+                name: admin.name,
+                email: admin.email,
+                role: "admin"
+            }
+        });
 
     } catch (error) {
 
@@ -670,9 +687,53 @@ app.post("/api/admin-login", async (req, res) => {
 
 // ==================== Admin Service Requests ====================
 
+app.get("/api/admin/dashboard", authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const [
+            customers,
+            mechanics,
+            repairRequests,
+            sparePartsOrders,
+            pendingRepairs,
+            pendingOrders,
+            completedRepairs,
+            completedOrders,
+            recentRepairs,
+            recentOrders
+        ] = await Promise.all([
+            User.countDocuments({ role: "customer" }),
+            Mechanic.countDocuments(),
+            ServiceRequest.countDocuments(),
+            Order.countDocuments(),
+            ServiceRequest.countDocuments({ status: /^pending$/i }),
+            Order.countDocuments({ status: /^pending$/i }),
+            ServiceRequest.countDocuments({ status: /^completed$/i }),
+            Order.countDocuments({ status: /^completed$/i }),
+            ServiceRequest.find().sort({ _id: -1 }).limit(5).select("customerEmail vehicle vehicleType problem status"),
+            Order.find().sort({ _id: -1 }).limit(5).select("customerEmail partName quantity totalPrice status")
+        ]);
+
+        res.json({
+            metrics: {
+                customers,
+                mechanics,
+                repairRequests,
+                sparePartsOrders,
+                pendingRequests: pendingRepairs + pendingOrders,
+                completedRequests: completedRepairs + completedOrders
+            },
+            recentRepairs,
+            recentOrders
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ message: "Failed to load admin dashboard" });
+    }
+});
+
 // Get all customer service requests
 
-app.get("/api/admin/requests", async (req, res) => {
+app.get("/api/admin/requests", authenticateToken, requireAdmin, async (req, res) => {
     try {
 
         // Get all service requests

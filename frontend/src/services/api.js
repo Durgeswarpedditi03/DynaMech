@@ -31,6 +31,12 @@ export const api = {
   loginCustomer(payload) {
     return this.request('/api/login', { method: 'POST', body: JSON.stringify(payload) });
   },
+  loginAdmin(payload) {
+    return this.request('/api/admin-login', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  getAdminDashboard() {
+    return this.request('/api/admin/dashboard');
+  },
   registerCustomer(payload) {
     return this.request('/api/register', { method: 'POST', body: JSON.stringify(payload) });
   },
@@ -53,6 +59,15 @@ export const api = {
         sparePartsRequest = null;
         return result;
       });
+  },
+  checkoutCart(items) {
+    return this.request('/api/orders/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ items })
+    }).then((result) => {
+      sparePartsRequest = null;
+      return result;
+    });
   },
   listCustomerRequests() {
     return this.request('/api/my-requests');
