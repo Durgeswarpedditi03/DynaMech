@@ -11,6 +11,16 @@ const orderSchema = new mongoose.Schema({
         required: true
     },
 
+    customerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    },
+
+    sparePart: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "SparePart"
+    },
+
     // Spare part name
     partName: {
         type: String,
@@ -38,10 +48,44 @@ const orderSchema = new mongoose.Schema({
     // Order status
     status: {
         type: String,
+        enum: [
+            "Pending", "Confirmed", "Delivery boy assigned", "Accepted",
+            "Picked up", "Out for delivery", "Delivered", "Cancelled"
+        ],
         default: "Pending"
+    },
+
+    deliveryAddress: { type: String, default: "" },
+    assignedDeliveryBoy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "DeliveryBoy"
+    },
+    paymentMethod: {
+        type: String,
+        enum: ["COD", "Razorpay"],
+        default: "COD"
+    },
+    paymentStatus: {
+        type: String,
+        enum: ["Pending", "Paid", "Failed", "Refunded"],
+        default: "Pending"
+    },
+    paymentReference: { type: String, default: "" },
+    statusHistory: {
+        type: [{
+            status: { type: String, required: true },
+            note: { type: String, default: "" },
+            updatedAt: { type: Date, default: Date.now }
+        }],
+        default: []
+    },
+    deliveryLocation: {
+        latitude: { type: Number },
+        longitude: { type: Number },
+        updatedAt: { type: Date }
     }
 
-});
+}, { timestamps: true });
 
 
 // ==================== Order Model ====================

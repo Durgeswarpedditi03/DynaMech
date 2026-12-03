@@ -1,9 +1,18 @@
 const mongoose = require("mongoose");
 
 const serviceRequestSchema = new mongoose.Schema({
+    customerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    },
+
     customerEmail: {
         type: String,
         required: true
+    },
+
+    vehicleId: {
+        type: mongoose.Schema.Types.ObjectId
     },
 
     vehicle: {
@@ -43,7 +52,32 @@ const serviceRequestSchema = new mongoose.Schema({
 
     status: {
         type: String,
+        enum: [
+            "Pending", "Assigned", "Accepted", "Rejected",
+            "Mechanic on the way", "Mechanic arrived",
+            "Repair in progress", "Completed", "Cancelled"
+        ],
         default: "Pending"
+    },
+
+    assignedMechanic: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Mechanic"
+    },
+
+    statusHistory: {
+        type: [{
+            status: { type: String, required: true },
+            note: { type: String, default: "" },
+            updatedAt: { type: Date, default: Date.now }
+        }],
+        default: []
+    },
+
+    mechanicLocation: {
+        latitude: { type: Number },
+        longitude: { type: Number },
+        updatedAt: { type: Date }
     },
 
     repairPlan: {
@@ -55,8 +89,29 @@ const serviceRequestSchema = new mongoose.Schema({
     estimatedTime: {
         type: String,
         default: "To be confirmed by mechanic"
+    },
+
+    estimatedCost: {
+        type: Number,
+        min: 0
+    },
+
+    paymentStatus: {
+        type: String,
+        enum: ["Not required", "Pending", "Paid"],
+        default: "Not required"
+    },
+
+    paymentMethod: {
+        type: String,
+        enum: ["COD", "Razorpay"]
+    },
+
+    paymentReference: {
+        type: String,
+        default: ""
     }
-});
+}, { timestamps: true });
 
 const ServiceRequest = mongoose.model(
     "ServiceRequest",

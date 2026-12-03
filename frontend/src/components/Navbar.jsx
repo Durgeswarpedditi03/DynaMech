@@ -41,6 +41,8 @@ export default function Navbar({ user, onLogout }) {
             <>
               {user.role === 'admin' ? (
                 <NavLink to="/admin/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Admin dashboard</NavLink>
+              ) : ['mechanic', 'deliveryBoy'].includes(user.role) ? (
+                <NavLink to="/worker/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Worker dashboard</NavLink>
               ) : (
                 <>
                   <NavLink to="/dashboard" className="nav-item" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>

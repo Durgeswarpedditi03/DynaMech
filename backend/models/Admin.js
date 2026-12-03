@@ -22,9 +22,12 @@ const adminSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
-    }
+    },
 
-});
+    passwordResetToken: { type: String },
+    passwordResetExpires: { type: Date }
+
+}, { timestamps: true });
 
 
 // ==================== Admin Model ====================

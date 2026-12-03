@@ -27,6 +27,11 @@ const sparePartSchema = new mongoose.Schema({
     quantity: {
         type: Number,
         required: true
+    },
+
+    imageUrl: {
+        type: String,
+        default: ""
     }
 
 });

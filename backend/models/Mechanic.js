@@ -11,7 +11,9 @@ const mechanicSchema = new mongoose.Schema({
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true
     },
 
     password: {
@@ -19,6 +21,24 @@ const mechanicSchema = new mongoose.Schema({
         required: true
     },
 
+    phone: { type: String, default: "" },
+    address: { type: String, default: "" },
+    profilePhoto: { type: String, default: "" },
+    identityDocument: { type: String, default: "" },
+    certificates: { type: [String], default: [] },
+    skills: { type: [String], default: [] },
+    experienceYears: { type: Number, default: 0 },
+    approvalStatus: {
+        type: String,
+        enum: ["Pending", "Approved", "Rejected"],
+        default: "Pending"
+    },
+    rejectionReason: { type: String, default: "" },
+    currentLocation: {
+        latitude: { type: Number },
+        longitude: { type: Number },
+        updatedAt: { type: Date }
+    },
 
     // Vehicle types the mechanic can repair
     vehicleTypes: {
@@ -37,7 +57,7 @@ const mechanicSchema = new mongoose.Schema({
     // Mechanic availability
     available: {
         type: Boolean,
-        default: true
+        default: false
     },
 
 
@@ -59,9 +79,12 @@ const mechanicSchema = new mongoose.Schema({
     completedJobs: {
         type: Number,
         default: 0
-    }
+    },
 
-});
+    passwordResetToken: { type: String },
+    passwordResetExpires: { type: Date }
+
+}, { timestamps: true });
 
 const Mechanic = mongoose.model(
     "Mechanic",

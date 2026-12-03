@@ -1,14 +1,25 @@
 import { Navigate, useLocation } from 'react-router-dom';
 
-export default function ProtectedRoute({ authUser, requiredRole, children }) {
+export default function ProtectedRoute({ authUser, requiredRole, allowedRoles, children }) {
   const location = useLocation();
+  const isAllowed = requiredRole ? authUser?.role === requiredRole : !allowedRoles || allowedRoles.includes(authUser?.role);
 
   if (!authUser) {
-    return <Navigate to={requiredRole === 'admin' ? '/admin/login' : '/login'} state={{ from: location }} replace />;
+    const loginPath = requiredRole === 'admin'
+      ? '/admin/login'
+      : allowedRoles
+        ? '/worker/login'
+        : '/login';
+    return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
-  if (requiredRole && authUser.role !== requiredRole) {
-    return <Navigate to={authUser.role === 'admin' ? '/admin/dashboard' : '/'} replace />;
+  if (!isAllowed) {
+    const destination = authUser.role === 'admin'
+      ? '/admin/dashboard'
+      : ['mechanic', 'deliveryBoy'].includes(authUser.role)
+        ? '/worker/dashboard'
+        : '/dashboard';
+    return <Navigate to={destination} replace />;
   }
 
   return children;

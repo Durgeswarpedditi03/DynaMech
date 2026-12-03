@@ -80,10 +80,20 @@ function requireAdmin(req, res, next) {
     return next();
 }
 
+function requireRole(...roles) {
+    return (req, res, next) => {
+        if (!roles.includes(req.authUser.role)) {
+            return res.status(403).json({ message: "You do not have permission to access this resource" });
+        }
+        return next();
+    };
+}
+
 module.exports = {
     assertJwtSecret,
     authenticateToken,
     createAuthToken,
     requireCustomer,
-    requireAdmin
+    requireAdmin,
+    requireRole
 };

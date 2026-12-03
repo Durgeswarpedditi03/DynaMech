@@ -60,7 +60,7 @@ export default function AdminLogin({ onLogin }) {
             {isSubmitting ? 'Signing in...' : 'Admin sign in'}
           </button>
         </form>
-        <p className="auth-footer">Forgot your password? Contact your platform administrator to reset it.</p>
+        <p className="auth-footer"><Link to="/forgot-password?role=admin">Forgot your password?</Link></p>
         <p className="auth-footer"><Link to="/">Return to DynaMech</Link></p>
       </div>
     </section>

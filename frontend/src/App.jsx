@@ -12,6 +12,10 @@ import SpareParts from './pages/SpareParts';
 import Cart from './pages/Cart';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import WorkerAuth from './pages/WorkerAuth';
+import WorkerDashboard from './pages/WorkerDashboard';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from './services/api';
 
@@ -57,11 +61,16 @@ function App() {
       <main className="app-main">
         <Routes>
           <Route path="/admin/login" element={<AdminLogin onLogin={handleLogin} />} />
-          <Route path="/admin/dashboard" element={<ProtectedRoute authUser={authUser} requiredRole="admin"><AdminDashboard user={authUser} onLogout={handleLogout} /></ProtectedRoute>} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute authUser={authUser} requiredRole="admin"><AdminDashboard user={authUser} onLogout={handleLogout} onLogin={handleLogin} /></ProtectedRoute>} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/worker/login" element={<WorkerAuth onLogin={handleLogin} />} />
+          <Route path="/worker/register" element={<WorkerAuth mode="register" onLogin={handleLogin} />} />
+          <Route path="/worker/dashboard" element={<ProtectedRoute authUser={authUser} allowedRoles={['mechanic', 'deliveryBoy']}><WorkerDashboard user={authUser} /></ProtectedRoute>} />
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route path="/register" element={<Register onLogin={handleLogin} />} />
-          <Route path="/dashboard" element={<ProtectedRoute authUser={authUser} requiredRole="customer"><Dashboard user={authUser} /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute authUser={authUser} requiredRole="customer"><Dashboard user={authUser} onLogin={handleLogin} /></ProtectedRoute>} />
           <Route path="/service-request" element={<ProtectedRoute authUser={authUser} requiredRole="customer"><ServiceRequest /></ProtectedRoute>} />
           <Route path="/mechanics" element={<Mechanics />} />
           <Route path="/spare-parts" element={<SpareParts />} />

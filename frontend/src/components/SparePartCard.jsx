@@ -20,7 +20,9 @@ export default function SparePartCard({ part }) {
 
   return (
     <article className="part-card">
-      <div className="part-art" aria-hidden="true"><Wrench size={34} /></div>
+      <div className="part-art">
+        {part.imageUrl ? <img src={part.imageUrl} alt={part.partName} /> : <Wrench size={34} aria-hidden="true" />}
+      </div>
       <div className="part-body">
         <div className="part-label-row">
           <span>Spare part</span>

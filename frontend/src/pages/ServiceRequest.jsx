@@ -33,15 +33,12 @@ const vehicleModels = {
 };
 
 const vehicleProblemCategories = {
-  cycle: ['Brakes', 'Tyres', 'Chain', 'Gears', 'Pedals', 'Frame', 'Other'],
   bike: ['Engine', 'Brakes', 'Battery', 'Tyres', 'Chain', 'Clutch', 'Electrical', 'Suspension', 'Other'],
   car: ['Engine', 'Brakes', 'Battery', 'Tyres', 'Electrical', 'Transmission', 'Suspension', 'Cooling', 'AC', 'Other'],
-  truck: ['Engine', 'Brakes', 'Battery', 'Tyres', 'Electrical', 'Transmission', 'Suspension', 'Cooling', 'Other'],
   default: ['Engine', 'Brakes', 'Battery', 'Tyres', 'Electrical', 'Other']
 };
 
 const vehicleTypes = [
-  { value: 'cycle', label: 'Cycle' },
   { value: 'bike', label: 'Bike' },
   { value: 'car', label: 'Car' }
 ];
@@ -96,10 +93,8 @@ function SearchSelect({ label, value, options, onChange }) {
 
 function getVehicleType(vehicleName) {
   const name = vehicleName.toLowerCase();
-  if (/(cycle|bicycle)/.test(name)) return 'cycle';
   if (/(bike|motorcycle|scooter|scooty|moped|royal enfield|ktm|yamaha|bajaj|hero|honda cb)/.test(name)) return 'bike';
   if (/(car|sedan|hatchback|suv|van|jeep)/.test(name)) return 'car';
-  if (/(truck|lorry|pickup)/.test(name)) return 'truck';
   return 'default';
 }
 
@@ -107,18 +102,35 @@ export default function ServiceRequest() {
   const [form, setForm] = useState(initialForm);
   const [preview, setPreview] = useState('');
   const [problemImage, setProblemImage] = useState('');
+  const [savedVehicles, setSavedVehicles] = useState([]);
+  const [savedVehicleId, setSavedVehicleId] = useState('');
+  const [locationError, setLocationError] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const vehicleType = getVehicleType(form.vehicleType);
   const categories = vehicleProblemCategories[vehicleType];
 
+  useEffect(() => {
+    let isCurrent = true;
+    api.getCustomerVehicles()
+      .then((vehicles) => {
+        if (isCurrent) setSavedVehicles(vehicles);
+      })
+      .catch((requestError) => {
+        if (isCurrent) setError(requestError.message);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
   const updateField = (name, value) => {
     setForm((current) => {
       if (name === 'vehicleType') {
         const nextType = getVehicleType(value);
         const nextModel = vehicleModels[nextType]?.[0] || '';
-        return { ...current, vehicleType: value, vehicleModel: nextModel, customModel: '', vehicle: nextType === 'cycle' ? value : nextModel, category: vehicleProblemCategories[nextType][0] };
+        return { ...current, vehicleType: value, vehicleModel: nextModel, customModel: '', vehicle: nextModel, category: vehicleProblemCategories[nextType][0] };
       }
 
       if (name === 'vehicleModel') {
@@ -170,7 +182,8 @@ export default function ServiceRequest() {
 
     try {
       await api.submitServiceRequest({
-        vehicle: vehicleType === 'cycle' ? 'Cycle' : form.vehicle,
+        vehicleId: savedVehicleId || undefined,
+        vehicle: form.vehicle,
         vehicleType: vehicleType.charAt(0).toUpperCase() + vehicleType.slice(1),
         category: form.category,
         problem: form.issue,
@@ -186,6 +199,19 @@ export default function ServiceRequest() {
     }
   };
 
+  const useCurrentLocation = () => {
+    setLocationError('');
+    if (!navigator.geolocation) {
+      setLocationError('Location services are not available in this browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => updateField('location', `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`),
+      (locationRequestError) => setLocationError(locationRequestError.message),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   return (
     <section className="section-shell">
       <div className="section-heading">
@@ -195,6 +221,27 @@ export default function ServiceRequest() {
 
       <div className="request-layout">
         <form className="request-form auth-form" onSubmit={handleSubmit}>
+          {savedVehicles.length > 0 && (
+            <label>
+              <span>Use a saved vehicle (optional)</span>
+              <select value={savedVehicleId} onChange={(event) => {
+                const id = event.target.value;
+                setSavedVehicleId(id);
+                const selected = savedVehicles.find((vehicle) => vehicle._id === id);
+                if (selected) {
+                  setForm((current) => ({
+                    ...current,
+                    vehicleType: selected.vehicleType.toLowerCase(),
+                    vehicleModel: selected.model,
+                    vehicle: `${selected.model} (${selected.registrationNumber})`
+                  }));
+                }
+              }}>
+                <option value="">Enter vehicle details below</option>
+                {savedVehicles.map((vehicle) => <option value={vehicle._id} key={vehicle._id}>{vehicle.name} · {vehicle.model} ({vehicle.registrationNumber})</option>)}
+              </select>
+            </label>
+          )}
           <label>
             <SearchSelect label="Vehicle type" value={vehicleType} options={vehicleTypes} onChange={(value) => updateField('vehicleType', value)} />
           </label>
@@ -225,7 +272,9 @@ export default function ServiceRequest() {
           <label>
             <span>Current location</span>
             <input name="location" value={form.location} onChange={handleChange} required />
+            <button type="button" className="btn btn-secondary small" onClick={useCurrentLocation}>Use my current location</button>
           </label>
+          {locationError && <p className="form-error" role="alert">{locationError}</p>}
           <label>
             <span>Urgency</span>
             <select name="urgency" value={form.urgency} onChange={handleChange}>
